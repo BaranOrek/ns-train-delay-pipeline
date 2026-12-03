@@ -49,6 +49,17 @@ def gcs_path(*parts: str) -> str:
     return "gs://" + "/".join([os.environ["DATA_BUCKET"], *parts])
 
 
+def input_path(*parts: str) -> str:
+    """input_path('services', 'services-2025-10.csv') -> <INPUT_BASE>/services/services-2025-10.csv
+
+    INPUT_BASE is either a local folder (/home/jovyan/data/raw or .../data/sample) or the GCS bronze layer
+    (gs://<DATA_BUCKET>/bronze). Both use the same layout (services/, disruptions/, stations/),
+    so the pipelines do not care which one they read from.
+    """
+    base = os.getenv("INPUT_BASE", "/home/jovyan/data/raw").rstrip("/")
+    return "/".join([base, *parts])
+
+
 def checkpoint_path(stream_name: str) -> str:
     """One checkpoint directory PER streaming query (sharing one causes StateSchemaNotCompatible - Lab 9 Live)."""
     return f"/home/jovyan/checkpoint/{stream_name}"

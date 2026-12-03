@@ -10,6 +10,31 @@ CSV / GCS (bronze) ───────────────────► 
                                          (Spark cluster: master + 2 worker, Docker Compose)
 ```
 
+## Veri (NS tren verisi)
+
+Kaynak: [Rijden de Treinen open data](https://www.rijdendetreinen.nl/en/open-data) (stations: CC0; kaynak olarak
+Rijden de Treinen belirtilmeli).
+
+| Veri | Dosya | Boyut | İçerik |
+|---|---|---|---|
+| Services | `services-2025-10.csv` | ~282 MB, ~1,95 milyon satır | Her satır bir istasyon durağı: planlı varış/kalkış, gecikme (dk), iptal |
+| Disruptions | `disruptions-2025.csv` | ~2 MB, ~6.700 satır | NS'in duyurduğu arızalar: neden, etkilenen hat ve istasyonlar, başlangıç/bitiş |
+| Stations | `stations-2023-09.csv` | ~63 KB, ~590 satır | Hollanda ve yurt dışı istasyonları: kod, tip, enlem/boylam |
+
+Üç yerde aynı klasör yapısı kullanılır (`services/`, `disruptions/`, `stations/`), böylece pipeline hangisinden okuduğunu bilmez:
+
+| Yer | Yol | Ne zaman |
+|---|---|---|
+| Tam veri (yerel) | `data/raw/` (git'e girmez) | Geliştirme. `./scripts/download_data.sh` ile iner |
+| Küçük örnek | `data/sample/` (~1 MB, repoda) | Repoyu klonlayan biri indirme yapmadan denesin. `./scripts/make_sample.sh` üretir |
+| GCS bronze | `gs://<DATA_BUCKET>/bronze/` | Final çalıştırma ve demo |
+
+Pipeline'ın nereden okuyacağı `.env` içindeki `INPUT_BASE` ile seçilir (`.env.example`'da üç seçenek yazılı).
+`common.py`'deki `input_path('services', 'services-2025-10.csv')` yolu bu tabandan üretir.
+
+Stations için uluslararası dosya seçildi: `services` içinde yurt dışı duraklar da var (ör. Nürnberg) ve yalnızca
+Hollanda'yı kapsayan dosyada bu duraklar eşleşmez.
+
 ## Klasör yapısı
 
 | Yol | Ne | Kaynak |

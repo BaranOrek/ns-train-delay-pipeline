@@ -24,6 +24,7 @@ services:
       DATA_BUCKET: ${DATA_BUCKET}
       BQ_DATASET: ${BQ_DATASET}
       OUTPUT_TARGET: ${OUTPUT_TARGET:-local}
+      INPUT_BASE: ${INPUT_BASE:-/home/jovyan/data/raw}
       KAFKA_BOOTSTRAP: kafka:29092
     volumes:
       - ./notebooks:/home/jovyan/notebooks    # jovyan is the default user of the jupyter image. Do not change this

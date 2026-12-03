@@ -5,7 +5,9 @@ checkpoint/*
 !checkpoint/.gitkeep
 data/*
 !data/.gitkeep
+!data/sample/
 notebooks/.ipynb_checkpoints/
 __pycache__/
 *.pyc
 .venv/
+.DS_Store
