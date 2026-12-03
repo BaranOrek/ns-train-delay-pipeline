@@ -1,0 +1,11 @@
+.env
+secrets/*
+!secrets/README.md
+checkpoint/*
+!checkpoint/.gitkeep
+data/*
+!data/.gitkeep
+notebooks/.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.venv/

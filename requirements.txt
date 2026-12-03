@@ -1,0 +1,4 @@
+# Host-side (laptop) tools only: Kafka producer / admin / consumer scripts.
+# Spark itself runs inside the Docker containers (no Java on the host, so PySpark is NOT installed here).
+# Python 3.11 (same minor version as the Assignment 1 venv).
+-r producer/requirements.txt
