@@ -43,7 +43,7 @@ Hollanda'yı kapsayan dosyada bu duraklar eşleşmez.
 | `deployment/` | Spark ve Jupyter Dockerfile'ları, connector jar'ları | `lab6/deployment`, **birebir** |
 | `pipelines/common.py` | Spark session, gs:// ayarı, BigQuery/GCS/local yazma | Lab7_4, Lab7_5, Lab9_3'ten damıtıldı |
 | `pipelines/smoke_test.py` | Dataset gerektirmeyen altyapı testi. **Sadece geliştirme için; ödev istemiyor, teslimden önce sil** | yeni |
-| `pipelines/batch_pipeline.py` | **Pipeline 1 iskeleti (TODO'lar)** | yeni |
+| `pipelines/batch_pipeline.py` | **Pipeline 1 (batch).** Bronze -> silver tamam: açık şemalar, veri kalitesi kuralları, DQ raporu. Gold (join, KPI, ranking) sonraki adım | yeni |
 | `pipelines/stream_pipeline.py` | **Pipeline 2 iskeleti (TODO'lar)** | yeni |
 | `producer/` | Dosyayı Kafka'ya "canlı" akıtan producer, topic admin, consumer | `lab9/kafka-*`, sabit IP/Windows yolu temizlendi |
 | `scripts/submit.sh` | Pipeline'ı cluster'a gönderir (`spark-submit`) | Lab 8 Live |

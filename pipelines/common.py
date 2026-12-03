@@ -86,6 +86,16 @@ def write_local(df: DataFrame, name: str, fmt: str = "parquet", mode: str = "ove
     df.write.format(fmt).mode(mode).save(f"{LOCAL_OUT}/{name}")
 
 
+def write_silver(df: DataFrame, name: str, mode: str = "overwrite") -> None:
+    """SILVER layer = cleaned parquet files. Stays in files (not BigQuery) whichever OUTPUT_TARGET is chosen:
+    local -> /home/jovyan/data/out/silver/<name>;  gcs or bigquery -> gs://<DATA_BUCKET>/silver/<name>."""
+    if os.getenv("OUTPUT_TARGET", "local") == "local":
+        write_local(df, f"silver/{name}", mode=mode)
+    else:
+        write_gcs(df, gcs_path("silver", name), mode=mode)
+    print(f"[write_silver] {name}")
+
+
 def write_result(df: DataFrame, name: str, mode: str = "overwrite") -> None:
     """Write a finished result according to OUTPUT_TARGET = local | gcs | bigquery.
 
