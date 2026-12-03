@@ -72,8 +72,8 @@ Yazılı çıktı (rapor Bölüm 1 için taslak):
 - [ ] Ham dosyaları `data/` altına koy; (isteğe bağlı) GCS `bronze/` klasörüne yükle
 - [ ] `read_sources()`: iki kaynağı oku (açık şema)
 - [ ] `clean()`: kalite kuralları (Lecture 7: completeness, validity, uniqueness, consistency)
-- [ ] `integrate()`: iki kaynağı birleştir (heterojenlik sorunlarını çöz, sonra join)
-- [ ] `transform()`: window function + aggregation ile iş sorusunu cevapla
+- [ ] `build_enriched_stops()`: kaynakları birleştir (heterojenlik sorunlarını çöz, sonra join)
+- [ ] `build_gold_tables()`: window function + aggregation ile iş sorusunu cevapla
 - [ ] `OUTPUT_TARGET=local` ile çalıştır, çıktıyı kontrol et
 - [ ] `OUTPUT_TARGET=bigquery` ile çalıştır, BigQuery'de tabloyu gör
 - [ ] Kural kontrolü: pandas yok · ML yok · lab kodu kopyası yok

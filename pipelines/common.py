@@ -96,6 +96,13 @@ def write_silver(df: DataFrame, name: str, mode: str = "overwrite") -> None:
     print(f"[write_silver] {name}")
 
 
+def read_silver(spark: SparkSession, name: str) -> DataFrame:
+    """Read a silver table written by write_silver (same location rules)."""
+    if os.getenv("OUTPUT_TARGET", "local") == "local":
+        return spark.read.parquet(f"{LOCAL_OUT}/silver/{name}")
+    return spark.read.parquet(gcs_path("silver", name))
+
+
 def write_result(df: DataFrame, name: str, mode: str = "overwrite") -> None:
     """Write a finished result according to OUTPUT_TARGET = local | gcs | bigquery.
 
