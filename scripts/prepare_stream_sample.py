@@ -3,7 +3,7 @@
 Plain Python only (csv / json / datetime): this is data preparation for the *simulated* stream, not a pipeline.
 All real processing (parsing, windows, joins, aggregation) happens in pipelines/stream_pipeline.py with Spark.
 
-    python scripts/prepare_stream_sample.py                                   # 2025-10-14, 07:00-10:00 Amsterdam time
+    python scripts/prepare_stream_sample.py                                   # 2025-10-14, events 07:00-10:00 Amsterdam time
     python scripts/prepare_stream_sample.py --date 2025-10-14 --from-hour 6 --to-hour 12
     python scripts/prepare_stream_sample.py --file data/sample/services/services-2025-10.csv --date 2025-10-01 \
         --from-hour 0 --to-hour 24 --out data/stream/stops-sample.jsonl
@@ -23,7 +23,7 @@ import csv
 import json
 import os
 import random
-from datetime import datetime
+from datetime import date as Date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -48,13 +48,16 @@ def to_int(value):
 
 
 def build_events(path, date, from_hour, to_hour):
-    stats = {"rows_on_date": 0, "bus": 0, "no_time": 0, "bad_key": 0, "bad_delay": 0, "outside_hours": 0}
+    stats = {"rows_scanned": 0, "bus": 0, "no_time": 0, "bad_key": 0, "bad_delay": 0, "outside_hours": 0}
     events = []
+    day = Date.fromisoformat(date)
+    # a service date also holds stops after midnight, and the previous service date can run into this morning
+    service_dates = {(day + timedelta(days=d)).isoformat() for d in (-1, 0, 1)}
     with open(path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            if row["Service:Date"] != date:
+            if row["Service:Date"] not in service_dates:
                 continue
-            stats["rows_on_date"] += 1
+            stats["rows_scanned"] += 1
 
             service_type = row["Service:Type"]
             if "bus ipv trein" in service_type.lower():          # replacement buses are not trains
@@ -64,11 +67,6 @@ def build_events(path, date, from_hour, to_hour):
             planned = parse_ts(row["Stop:Arrival time"]) or parse_ts(row["Stop:Departure time"])
             if planned is None:
                 stats["no_time"] += 1
-                continue
-
-            local_hour = planned.astimezone(TZ).hour
-            if not (from_hour <= local_hour < to_hour):
-                stats["outside_hours"] += 1
                 continue
 
             stop_id = to_int(row["Stop:RDT-ID"])
@@ -89,6 +87,13 @@ def build_events(path, date, from_hour, to_hour):
 
             planned_ms = int(planned.timestamp() * 1000)
             event_ms = planned_ms + (delay or 0) * 60_000
+
+            # Select on EVENT time (planned + delay), the time the windows are built on. Selecting on planned time
+            # would leave the first windows without the trains that were planned earlier but arrive late.
+            local = datetime.fromtimestamp(event_ms / 1000, TZ)
+            if local.date().isoformat() != date or not (from_hour <= local.hour < to_hour):
+                stats["outside_hours"] += 1
+                continue
             events.append({
                 "stop_id": stop_id,
                 "station_code": station_code,
@@ -104,8 +109,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", default="data/raw/services/services-2025-10.csv")
     ap.add_argument("--date", default="2025-10-14", help="service date (YYYY-MM-DD); 2025-10-14 is a normal Tuesday")
-    ap.add_argument("--from-hour", type=int, default=7, help="first planned hour (Amsterdam time), inclusive")
-    ap.add_argument("--to-hour", type=int, default=10, help="last planned hour (Amsterdam time), exclusive")
+    ap.add_argument("--from-hour", type=int, default=7, help="first event hour (Amsterdam time), inclusive")
+    ap.add_argument("--to-hour", type=int, default=10, help="last event hour (Amsterdam time), exclusive")
     ap.add_argument("--disorder-min", type=float, default=2.0, help="max random sort offset per message, in minutes")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", default=None, help="default: data/stream/stops-<date>.jsonl")

@@ -38,6 +38,7 @@ SCHEMA = StructType([
 WINDOW = "5 minutes"                   # tumbling window (no slide)
 WATERMARK = "10 minutes"               # how long we wait for out-of-order events (data is shuffled by up to 2 min)
 MAX_DELAY_MIN = 1440                   # same validity rule as the batch pipeline
+SHUFFLE_PARTITIONS = 8                 # small data, one core: 8 state partitions are plenty
 ALERT_AVG_DELAY_MIN = 5.0              # alert when the average delay in a window exceeds this ...
 ALERT_MIN_STOPS = 3                    # ... and the window has at least this many stops (1 stop is not a trend)
 
@@ -116,6 +117,9 @@ def main():
 
     spark = get_spark("stream_pipeline", cores_max=1)
     spark.conf.set("spark.sql.session.timeZone", TIMEZONE)
+    # Default is 200 shuffle partitions = 200 tiny state-store tasks per micro-batch on our single core (minutes per
+    # batch). The value is stored in the checkpoint: delete checkpoint/stream_* after changing it.
+    spark.conf.set("spark.sql.shuffle.partitions", str(SHUFFLE_PARTITIONS))
 
     events = enrich_with_stations(clean(read_stream(spark, args.starting_offsets)), load_stations(spark))
     result = aggregate_station_windows(events, args.watermark)
