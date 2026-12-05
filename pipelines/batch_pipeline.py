@@ -30,6 +30,7 @@ TIMEZONE = "Europe/Amsterdam"     # local time: used to read offset-less timesta
 MAX_DELAY_MIN = 24 * 60           # validity range for a delay: [0, 1440] minutes (data max is ~286)
 
 DELAYED_MIN = 3                   # a stop counts as "delayed" from 3 minutes (NS punctuality rule of thumb)
+ANALYSIS_COUNTRY = "NL"           # worst-station ranking and disruption impact look at Dutch stations only
 MIN_STOPS_PER_DAY = 50            # ranking only stations with enough stops that day (avoids 1-stop outliers)
 TOP_N = 5                         # worst N stations per day
 
@@ -323,24 +324,29 @@ def delay_aggregations():
         F.max("delay_min").alias("max_delay_min"),
         # share of stops (with a known delay) that were delayed by DELAYED_MIN minutes or more
         F.round(100 * F.avg(F.when(has_delay, (F.col("delay_min") >= DELAYED_MIN).cast("double"))), 2).alias("pct_delayed"),
+        # share of all stops that were cancelled
+        F.round(100 * F.sum(F.col("stop_cancelled").cast("int")) / F.count("*"), 2).alias("pct_cancelled"),
     ]
 
 
 def build_gold_tables(stops: DataFrame) -> dict:
     """GOLD: answer the business questions. Returns {table_name: DataFrame}."""
     # 1) station x day KPIs
+    #    (all countries, the 'country' column lets a dashboard filter)
     station_daily = (stops.groupBy("stop_date", "station_code", "station_name", "station_type", "country")
-                     .agg(*delay_aggregations())
-                     .withColumn("pct_cancelled", F.round(100 * F.col("cancelled_stops") / F.col("stops"), 2)))
+                     .agg(*delay_aggregations()))
 
-    # 2) worst TOP_N stations per day (only stations with enough stops that day)
+    # 2) worst TOP_N stations per day, ANALYSIS_COUNTRY only (only stations with enough stops that day).
+    #    Filter BEFORE ranking: filtering a ranking afterwards would leave gaps instead of a Dutch top N.
     worst_first = Window.partitionBy("stop_date").orderBy(F.col("avg_delay_min").desc(), F.col("stops").desc())
-    worst_stations = (station_daily.filter(F.col("stops") >= MIN_STOPS_PER_DAY)
+    worst_stations = (station_daily.filter((F.col("country") == ANALYSIS_COUNTRY) & (F.col("stops") >= MIN_STOPS_PER_DAY))
                       .withColumn("rank_in_day", F.dense_rank().over(worst_first))
                       .filter(F.col("rank_in_day") <= TOP_N))
 
-    # 3) delay by disruption cause, compared with stops that had no active disruption ('none')
-    by_cause = stops.groupBy("cause_group").agg(*delay_aggregations())
+    # 3) delay by disruption cause, compared with stops that had no active disruption ('none').
+    #    ANALYSIS_COUNTRY only, so the 'none' baseline holds the same kind of stops as the disruption groups.
+    by_cause = (stops.filter(F.col("country") == ANALYSIS_COUNTRY)
+                .groupBy("cause_group").agg(*delay_aggregations()))
     baseline = F.max(F.when(F.col("cause_group") == "none", F.col("avg_delay_min"))).over(Window.partitionBy())
     disruption_impact = by_cause.withColumn("delay_vs_no_disruption_min",
                                             F.round(F.col("avg_delay_min") - baseline, 2))
