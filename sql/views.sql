@@ -8,7 +8,8 @@
 -- 1. One row per 5 minute window and station: the latest state of that window.
 CREATE OR REPLACE VIEW `de-ns-trains.ns_trains.ns_stream_station_latest` AS
 SELECT
-  window_start,
+  window_start,                                                        -- TIMESTAMP, UTC
+  DATETIME(window_start, 'Europe/Amsterdam') AS window_start_local,   -- Amsterdam wall-clock time (for dashboards)
   window_end,
   station_code,
   station_name,
@@ -30,6 +31,7 @@ QUALIFY ROW_NUMBER() OVER (PARTITION BY window_start, station_code ORDER BY proc
 CREATE OR REPLACE VIEW `de-ns-trains.ns_trains.ns_stream_network_window` AS
 SELECT
   window_start,
+  window_start_local,
   COUNT(*)                                                         AS stations,
   SUM(stops)                                                       AS stops,
   SUM(cancelled_stops)                                             AS cancelled_stops,
@@ -38,4 +40,4 @@ SELECT
   MAX(max_delay_min)                                               AS max_delay_min,
   COUNTIF(alert)                                                   AS alert_stations
 FROM `de-ns-trains.ns_trains.ns_stream_station_latest`
-GROUP BY window_start;
+GROUP BY window_start, window_start_local;

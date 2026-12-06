@@ -1,7 +1,7 @@
-"""Print what arrives on a topic (use it to inspect the stream pipeline's Kafka output).
+"""Print what arrives on a topic (use it to check that the producer's messages reach Kafka).
 Adapted from DE2026/lab9/kafka-consumer/consumer.py.
 
-    python producer/consumer.py events_out
+    python producer/consumer.py ns-stops
 """
 import sys
 
